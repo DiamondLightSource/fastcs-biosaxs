@@ -1,0 +1,19 @@
+# Changes here will be overwritten by Copier
+_commit: 5.5.0
+_src_path: git@github.com:DiamondLightSource/python-copier-template.git
+author_email: niamh.dougan@diamond.ac.uk
+author_name: Niamh Dougan
+component_lifecycle: experimental
+component_owner: group:default/beamline-controls
+component_type: service
+description: FastCS driver for Arinax BioSAXS sample handling robot
+distribution_name: fastcs-biosaxs
+docker: true
+docs_type: README
+git_platform: github.com
+github_org: DiamondLightSource
+package_name: fastcs_biosaxs
+pypi: true
+repo_name: fastcs-biosaxs
+strict_typing: false
+type_checker: pyright

@@ -1,0 +1,10 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: fastcs-biosaxs
+  title: fastcs-biosaxs
+  description: FastCS driver for Arinax BioSAXS sample handling robot
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:default/beamline-controls
