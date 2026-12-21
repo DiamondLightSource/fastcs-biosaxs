@@ -1,0 +1,10 @@
+controllers:
+  - id: BIOSAXS
+    type: fastcs_biosaxs.BiosaxsController
+    host: localhost # CHANGE THIS
+    port: 9001 # CHANGE THIS
+transport:
+  - epicsca: {}
+    gui:
+      title: FastCS BioSAXS
+      output_dir: ./opi/
