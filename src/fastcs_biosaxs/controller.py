@@ -6,6 +6,8 @@ from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers import Controller
 from fastcs.methods import scan
 
+from fastcs_biosaxs.biosaxs_io import BiosaxsAttributeIO, BiosaxsAttributeIORef
+
 STX, ETX = b"\x02", b"\x03"  # Exporter framing, confirmed on the robot
 ALLOWED = re.compile(r"READ [A-Za-z0-9_]+")  # only send read commands for now
 
@@ -17,26 +19,42 @@ class BiosaxsSettings:
 
 
 class BiosaxsController(Controller):
-    temperature_seu = AttrR(float, description="TemperatureSEU (degC)")
+    temperature_seu = AttrR(
+        float,
+        io_ref=BiosaxsAttributeIORef("TemperatureSEU"),
+        description="TemperatureSEU (degC)",
+    )
     temperature_seu_setpoint = AttrRW(
         float,
+        io_ref=BiosaxsAttributeIORef("TemperatureSEUSetpoint"),
         description="TemperatureSEUSetpoint (degC)",
     )
     temperature_sample_storage = AttrR(
-        float, description="TemperatureSampleStorage (degC)"
+        float,
+        io_ref=BiosaxsAttributeIORef("TemperatureSampleStorage"),
+        description="TemperatureSampleStorage (degC)",
     )
     temperature_sample_storage_setpoint = AttrRW(
         float,
+        io_ref=BiosaxsAttributeIORef("TemperatureSampleStorageSetpoint"),
         description="TemperatureSampleStorageSetpoint (degC)",
     )
-    detergent_level = AttrR(float, description="DetergentLevel (%)")
-    water_level = AttrR(float, description="WaterLevel (%)")
-    waste_level = AttrR(float, description="WasteLevel (%)")
+    detergent_level = AttrR(
+        float,
+        io_ref=BiosaxsAttributeIORef("DetergentLevel"),
+        description="DetergentLevel (%)",
+    )
+    water_level = AttrR(
+        float, io_ref=BiosaxsAttributeIORef("WaterLevel"), description="WaterLevel (%)"
+    )
+    waste_level = AttrR(
+        float, io_ref=BiosaxsAttributeIORef("WasteLevel"), description="WasteLevel (%)"
+    )
     state = AttrR(str, description="State")
     status = AttrR(str, description="Status")
 
     def __init__(self, settings: BiosaxsSettings):
-        super().__init__()
+        super().__init__(ios=[BiosaxsAttributeIO(self)])
         self._settings = settings
         self._reader: asyncio.StreamReader | None = None
         self._writer: asyncio.StreamWriter | None = None
@@ -49,7 +67,7 @@ class BiosaxsController(Controller):
         )
         self._connected = True
 
-    async def _read(self, name: str) -> str:
+    async def read(self, name: str) -> str:
         request = f"READ {name}"
         if not ALLOWED.fullmatch(request):
             raise ValueError(f"Refusing to send: {request}")
@@ -67,32 +85,13 @@ class BiosaxsController(Controller):
             raise RuntimeError(f"{request}: {reply}")
         return reply[4:]
 
-    @scan(2.0)
-    async def update_temperature_seu(self) -> None:
-        await self.temperature_seu.update(float(await self._read("TemperatureSEU")))
-
-    @scan(2.0)
-    async def update_temperature_sample_storage(self) -> None:
-        await self.temperature_sample_storage.update(
-            float(await self._read("TemperatureSampleStorage"))
-        )
-
-    @scan(2.0)
-    async def update_detergent_level(self) -> None:
-        await self.detergent_level.update(float(await self._read("DetergentLevel")))
-
-    @scan(2.0)
-    async def update_water_level(self) -> None:
-        await self.water_level.update(float(await self._read("WaterLevel")))
-
-    @scan(2.0)
-    async def update_waste_level(self) -> None:
-        await self.waste_level.update(float(await self._read("WasteLevel")))
+    async def write(self, name: str, value: float):
+        raise NotImplementedError(f"Writing {name} is not enabled yet")
 
     @scan(1.0)
     async def update_state(self) -> None:
-        await self.state.update(await self._read("State"))
+        await self.state.update(await self.read("State"))
 
     @scan(1.0)
     async def update_status(self) -> None:
-        await self.status.update(await self._read("Status"))
+        await self.status.update(await self.read("Status"))

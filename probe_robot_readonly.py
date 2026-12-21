@@ -68,7 +68,7 @@ deadline = time.time() + 5
 while time.time() < deadline:
     try:
         events.append(next_message()[4:])
-    except socket.timeout:
+    except TimeoutError:
         pass
 results["events"] = events
 sock.close()
