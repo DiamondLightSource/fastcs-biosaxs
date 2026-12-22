@@ -113,8 +113,12 @@ class BiosaxsController(Controller):
         )
         self._connected = True
 
-    async def read(self, name: str) -> str:
-        request = f"READ {name}"
+    async def _request(self, request: str) -> str:
+        """Send one command and return the raw reply, e.g. "RET:6.0" or "NULL".
+
+        Only the socket handling lives here; read() and write() decide whether
+        the reply is good. Every command goes through this guard.
+        """
         if not READ_CMD.fullmatch(request):
             raise ValueError(f"Refusing to send: {request}")
         assert self._reader is not None and self._writer is not None
@@ -126,7 +130,11 @@ class BiosaxsController(Controller):
                 # take off end and start bytes then turn back into text
                 reply = frame[:-1].lstrip(STX).decode()
                 if not reply.startswith("EVT:"):
-                    break
+                    return reply
+
+    async def read(self, name: str) -> str:
+        request = f"READ {name}"
+        reply = await self._request(request)
         if not reply.startswith("RET:"):
             raise RuntimeError(f"{request}: {reply}")
         return reply[4:]
