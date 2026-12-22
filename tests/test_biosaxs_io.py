@@ -15,7 +15,7 @@ from fastcs_biosaxs.biosaxs_io import BiosaxsAttributeIO, BiosaxsAttributeIORef
     ],
 )
 @pytest.mark.asyncio
-async def test_io_update_read_values_from_robot(
+async def test_io_update_converts_reply_to_dtype(
     dtype, reply, expected, mocker: MockerFixture
 ):
     controller = mocker.AsyncMock()
