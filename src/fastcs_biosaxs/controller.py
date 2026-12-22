@@ -4,12 +4,14 @@ from dataclasses import dataclass
 
 from fastcs.attributes import AttrR, AttrRW
 from fastcs.controllers import Controller
-from fastcs.methods import scan
+from fastcs.methods import command, scan
 
 from fastcs_biosaxs.biosaxs_io import BiosaxsAttributeIO, BiosaxsAttributeIORef
 
 STX, ETX = b"\x02", b"\x03"  # Exporter framing, confirmed on the robot
-READ_CMD = re.compile(r"READ [A-Za-z0-9_]+")  # only send read commands for now
+READ_CMD = re.compile(r"READ [A-Za-z0-9_]+")
+WRITE_CMD = re.compile(r"WRTE TemperatureSEUSetpoint -?\d+\.\d{2}")
+WRITEABLE = {"TemperatureSEUSetpoint"}
 
 
 @dataclass
@@ -114,12 +116,10 @@ class BiosaxsController(Controller):
         self._connected = True
 
     async def _request(self, request: str) -> str:
-        """Send one command and return the raw reply, e.g. "RET:6.0" or "NULL".
-
-        Only the socket handling lives here; read() and write() decide whether
-        the reply is good. Every command goes through this guard.
+        """Send one framed command and return decoded reply
+        e.g. "READ State" -> "RET:Ready", "WRTE TemperatureSEUSetpoint 7.00" -> "NULL"
         """
-        if not READ_CMD.fullmatch(request):
+        if not (READ_CMD.fullmatch(request) or WRITE_CMD.fullmatch(request)):
             raise ValueError(f"Refusing to send: {request}")
         assert self._reader is not None and self._writer is not None
         async with self._lock:  # one request/reply on the socket at a time
@@ -140,7 +140,15 @@ class BiosaxsController(Controller):
         return reply[4:]
 
     async def write(self, name: str, value: float):
-        raise NotImplementedError(f"Writing {name} is not enabled yet")
+        if name not in WRITEABLE:
+            raise ValueError(f"{name} is not writeable")
+        state = await self.read("State")
+        if state != "Ready":
+            raise RuntimeError(f"Not writing unless state is ready, state is {state!r}")
+        request = f"WRTE {name} {value:.2f}"
+        reply = await self._request(request)
+        if not (reply == "NULL" or reply.startswith("RET:")):
+            raise RuntimeError(f"{request}: {reply}")
 
     @scan(1.0)
     async def update_state(self) -> None:
@@ -149,3 +157,9 @@ class BiosaxsController(Controller):
     @scan(1.0)
     async def update_status(self) -> None:
         await self.status.update(await self.read("Status"))
+
+    @command()
+    async def clean(
+        self,
+    ) -> None:
+        raise NotImplementedError("Clean not enabled yet")
