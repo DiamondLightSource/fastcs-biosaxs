@@ -16,11 +16,16 @@ class BiosaxsAttributeIO(AttributeIO[DType_T, BiosaxsAttributeIORef]):
         super().__init__()
         self._controller = controller
 
-    async def update(self, attr: AttrR[float, BiosaxsAttributeIORef]) -> None:
+    async def update(self, attr: AttrR[DType_T, BiosaxsAttributeIORef]) -> None:
         reply = await self._controller.read(attr.io_ref.name)
-        await attr.update(attr.dtype(reply))
+        if attr.dtype is bool:  # fastcs casts with bool(), so "false" would be True
+            if reply not in ("true", "false"):
+                raise ValueError(f"{attr.io_ref.name}: not a boolean: {reply!r}")
+            await attr.update(reply == "true")
+        else:
+            await attr.update(reply)  # fastcs casts to attr.dtype
 
     async def send(
-        self, attr: AttrW[float, BiosaxsAttributeIORef], value: float
+        self, attr: AttrW[DType_T, BiosaxsAttributeIORef], value: DType_T
     ) -> None:
         await self._controller.write(attr.io_ref.name, value)

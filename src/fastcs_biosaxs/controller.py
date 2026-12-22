@@ -9,7 +9,7 @@ from fastcs.methods import scan
 from fastcs_biosaxs.biosaxs_io import BiosaxsAttributeIO, BiosaxsAttributeIORef
 
 STX, ETX = b"\x02", b"\x03"  # Exporter framing, confirmed on the robot
-ALLOWED = re.compile(r"READ [A-Za-z0-9_]+")  # only send read commands for now
+READ_CMD = re.compile(r"READ [A-Za-z0-9_]+")  # only send read commands for now
 
 
 @dataclass
@@ -44,11 +44,57 @@ class BiosaxsController(Controller):
         io_ref=BiosaxsAttributeIORef("DetergentLevel"),
         description="DetergentLevel (%)",
     )
+    detergent_empty = AttrR(
+        bool,
+        io_ref=BiosaxsAttributeIORef("DetergentEmpty"),
+        description="DetergentEmpty",
+    )
     water_level = AttrR(
         float, io_ref=BiosaxsAttributeIORef("WaterLevel"), description="WaterLevel (%)"
     )
     waste_level = AttrR(
         float, io_ref=BiosaxsAttributeIORef("WasteLevel"), description="WasteLevel (%)"
+    )
+    water_empty = AttrR(
+        bool, io_ref=BiosaxsAttributeIORef("WaterEmpty"), description="WaterEmpty"
+    )
+    waste_full = AttrR(
+        bool, io_ref=BiosaxsAttributeIORef("WasteFull"), description="WasteFull"
+    )
+    cover_open = AttrR(
+        bool, io_ref=BiosaxsAttributeIORef("CoverOpen"), description="CoverOpen"
+    )
+    flooding = AttrR(
+        bool, io_ref=BiosaxsAttributeIORef("Flooding"), description="Flooding"
+    )
+    collision_detected = AttrR(
+        bool,
+        io_ref=BiosaxsAttributeIORef("CollisionDetected"),
+        description="CollisionDetected",
+    )
+    hardware_init_pending = AttrR(
+        bool,
+        io_ref=BiosaxsAttributeIORef("HardwareInitPending"),
+        description="HardwareInitPending",
+    )
+    clean_venturi_ok = AttrR(
+        bool,
+        io_ref=BiosaxsAttributeIORef("CleanVenturiOK"),
+        description="CleanVenturiOK",
+    )
+    overflow_venturi_ok = AttrR(
+        bool,
+        io_ref=BiosaxsAttributeIORef("OverflowVenturiOK"),
+        description="OverflowVenturiOK",
+    )
+    vacuum_ok = AttrR(
+        bool, io_ref=BiosaxsAttributeIORef("VacuumOK"), description="VacuumOK"
+    )
+    power12_ok = AttrR(
+        bool, io_ref=BiosaxsAttributeIORef("Power12OK"), description="Power12OK"
+    )
+    plc_state = AttrR(
+        str, io_ref=BiosaxsAttributeIORef("PLCState"), description="PLCState"
     )
     state = AttrR(str, description="State")
     status = AttrR(str, description="Status")
@@ -69,7 +115,7 @@ class BiosaxsController(Controller):
 
     async def read(self, name: str) -> str:
         request = f"READ {name}"
-        if not ALLOWED.fullmatch(request):
+        if not READ_CMD.fullmatch(request):
             raise ValueError(f"Refusing to send: {request}")
         assert self._reader is not None and self._writer is not None
         async with self._lock:  # one request/reply on the socket at a time
