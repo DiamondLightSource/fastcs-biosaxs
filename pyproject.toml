@@ -26,7 +26,9 @@ dev = [
     "pre-commit",
     "pyright",
     "pytest",
+    "pytest-asyncio",
     "pytest-cov",
+    "pytest-mock",
     "ruff",
     "tox-uv-bare",
     "types-mock",
@@ -62,6 +64,7 @@ addopts = """
 filterwarnings = "error"
 # Doctest python code in docs, python code in src docstrings, test functions in tests
 testpaths = "docs src tests"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage.run]
 patch = ["subprocess"]
@@ -79,11 +82,7 @@ env_list = ["pre-commit", "type-checking", "tests"]
 [tool.tox.env_run_base]
 # Pass all environment variables to the test environments
 passenv = ["*"]
-allowlist_externals = [
-    "pyright",
-    "pytest",
-    "pre-commit",
-]
+allowlist_externals = ["pyright", "pytest", "pre-commit"]
 
 [tool.tox.env.pre-commit]
 description = "Run pre-commit on all files"
